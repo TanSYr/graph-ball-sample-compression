@@ -1,0 +1,129 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper,top=24mm,bottom=23mm,left=29mm,right=29mm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,microtype,xcolor,hyperref,fancyhdr}
+\definecolor{ink}{HTML}{17465B}
+\hypersetup{colorlinks=true,linkcolor=ink,urlcolor=ink,citecolor=ink,
+  pdftitle={Linear proper sample compression for graph balls of bounded treewidth or clique-width},
+  pdfauthor={Ziren TANG and OpenAI Codex}}
+\pagestyle{fancy}\fancyhf{}
+\lhead{\small Graph-ball sample compression}\rhead{\small Research preprint}
+\cfoot{\small\thepage}\setlength{\headheight}{14pt}
+\renewcommand{\headrulewidth}{0.3pt}
+\setlength{\parindent}{1.15em}\setlength{\parskip}{2.3pt}
+\setlength{\emergencystretch}{1em}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newcommand{\G}{\mathcal G}
+\newcommand{\Hh}{\mathcal H}
+\newcommand{\BB}{\mathcal B}
+\newcommand{\dist}{\operatorname{dist}}
+\newcommand{\tw}{\operatorname{tw}}
+\newcommand{\cw}{\operatorname{cw}}
+\newcommand{\Nat}{\mathbb N}
+\newcommand{\pre}{\preceq}
+\newcommand{\art}{\href{https://github.com/TanSYr/graph-ball-sample-compression}{graph-ball-sample-compression}}
+\begin{document}
+\thispagestyle{plain}
+\begin{center}
+{\small\color{ink} RESEARCH PREPRINT \enspace $\cdot$ \enspace 30 NOVEMBER 2026}\\[14pt]
+{\LARGE\bfseries Linear proper sample compression for graph balls\\[3pt] of bounded treewidth or clique-width\par}
+\vspace{10pt}
+{\large Ziren TANG\textsuperscript{1} \qquad OpenAI Codex\textsuperscript{2}}\\[3pt]
+{\small \textsuperscript{1}The Hong Kong University of Science and Technology (Guangzhou)\\
+\textsuperscript{2}AI research and formalization system}
+\end{center}
+\begin{abstract}
+Bourneuf, Hodor, Micek and Rambaud asked whether balls of graphs with treewidth or clique-width at most $t$ admit proper labeled sample compression of size $O(t)$. We give linear bounds for both parameters in the ordinary model, which charges for retained labeled examples and for auxiliary bits. The essential step applies to any subclass of unions of $m$ fixed prefixes. After shrinking a cover, each active prefix has a boundary witness lying outside all the other prefixes. The unordered witness set then determines every active cutoff. Nearest negative witnesses guarantee that the decoder can return a member of the original class. Combined with localization in a graph decomposition, this closes the logarithmic gap in the two width bounds.
+\end{abstract}
+
+\section{Model and bounds}
+Fix a nonempty finite simple undirected graph $G=(V,E)$. Its ball family $\BB(G)$ consists of $B_G(c,r)=\{x:\dist_G(c,x)\le r\}$, $r\in\Nat$, together with the empty ball, corresponding to radius $-1$. Distances between components are $\infty$. A sample specifies disjoint sets of positive and negative vertices $P,N$. It is \emph{realizable} if some ball contains $P$ and avoids $N$.
+
+The compressor sends an unordered labeled subsample of at most $k$ vertices and a string of at most $b$ bits. Both participants know $G$ and any public choices made for $G$ before the sample arrives. One decoder, fixed for all realizable samples, returns a ball consistent with every label in $P,N$. This is a \emph{proper} scheme of size $k+b$.
+
+\begin{theorem}\label{main}
+The following budgets suffice for proper compression of $\BB(G)$.
+\begin{center}\begin{tabular}{lcc}
+\toprule
+Graph hypothesis & Retained vertices $k$ & Auxiliary bits $b$\\
+\midrule
+$\tw(G)\le t$ & $4(t+1)+3$ & $18(t+1)+13$\\
+$\cw(G)\le t$ & $4t+3$ & $18t+13$\\
+\bottomrule
+\end{tabular}\end{center}
+\end{theorem}
+
+Bourneuf et al.\ \cite[\S\S1,5,6,9]{BHMR} obtained $O(t\log t)$ in this model. Their linear-size ordered arrays require additional bits to encode the assignment of examples to array positions. Their lower-bound graph has one vertex for every element of $[s]$ and one for every subset, with incidence as adjacency. The radius-one ball centered at a subset induces precisely that subset on $[s]$, so these $s$ vertices are shattered. Both widths are $O(s)$ and the resulting sample-compression lower bound is $\Omega(s)$ \cite[\S1]{BHMR}. Theorem~\ref{main} thus has optimal worst-case order for each parameter. Earlier proper schemes for specific graph families appear in \cite{CCIRV}.
+
+\newpage
+\section{Unordered witnesses for fixed threshold rows}
+Let $D$ be finite and fix integer ranks $f_1,\ldots,f_m:D\to\Nat$. A row with cutoff $a_i\in\Nat$ contains the points with $f_i(x)<a_i$. For $a=(a_1,\ldots,a_m)$ let
+\[
+ U(a)=\{x\in D:\exists i,\ f_i(x)<a_i\}.
+\]
+Zero disables a row. Tied ranks are allowed. The ranks and their index order are public.
+
+\begin{lemma}\label{prefix}
+Any nonempty subclass $\Hh$ of the sets $U(a)$ has a proper scheme retaining at most $m$ positive and $m$ negative examples, with $m$ auxiliary bits.
+\end{lemma}
+
+\begin{proof}
+Choose a realizing $U(a)\in\Hh$. Among the integer vectors $0\le b_i\le a_i$ for which $P\subseteq U(b)$, minimize $\sum_i b_i$. If $b_i>0$, reducing $b_i$ by one would uncover some positive example $p_i$. Consequently
+\begin{equation}
+ f_i(p_i)=b_i-1,\qquad f_j(p_i)\ge b_j \quad(j\ne i).
+ \label{private}
+\end{equation}
+Retain $W^+=\{p_i:b_i>0\}$, with the usual positive labels, and send the set of active rows as an $m$-bit mask. For $N\ne\varnothing$, retain for each row one minimizer of $f_i$ on $N$ and let $W^-$ be the union of these negative witnesses. Use $W^-=\varnothing$ when $N$ is empty. Fixed tie orders suffice.
+
+For every active row $i$, its own witness has rank $b_i-1$ while all other witnesses in $W^+$ have rank at least $b_i$ by \eqref{private}. Hence the decoder recovers $b_i$ as $1+\min_{p\in W^+}f_i(p)$. This minimum is queried only for active rows. Recovering $U(b)$ requires no row-to-example table.
+
+Decode to the first $H'\in\Hh$ containing $U(b)$ and avoiding $W^-$, using a public order on $\Hh$. The target $U(a)$ is eligible. Every eligible $H'$ contains $P$. If $H'=U(a')$ included $n\in N$, some row $i$ would have $f_i(n)<a'_i$. Its retained negative minimizer would also have rank $<a'_i$, violating the test. This proves consistency. A fixed default class member handles invalid messages.
+\end{proof}
+
+\subsection*{Local information and the bit budget}
+In the graph applications, a locator selects a public sample domain $D$ and a set of eligible centers. All sampled vertices belong to $D$. The family $\Hh$ comprises traces on $D$ of balls with eligible centers, including the empty trace. After applying Lemma~\ref{prefix}, the decoder chooses an eligible \emph{graph ball} meeting the two tests on $D$. The chosen ball supplies labels outside $D$ as well.
+
+The locator uses three ordered slots, each holding an original sample point or a null symbol, and at most one direction bit. Let $s\le 2m+3$ be the number of distinct points in the union of markers and witnesses. Transmit this union with its original signs. In the public order on these $s$ points, encode each slot by $s$ bits with a single one at its marker, or all zeros for null. A fourth $s$-bit mask specifies witness membership; the sample label gives its sign. This allows repetitions across slots and reuse of a marker as a witness. With the direction bit and the activity mask, the total is $1+4s+m\le9m+13$ bits. The decoder parses the slots before it needs $m$.
+
+\newpage
+\section{Localizing ball traces in a tree decomposition}
+Fix a public rooted binary decomposition tree $T$ and a public home address for every graph vertex. A node is identified by its path of left/right choices from the root. For sample-home addresses $Z$, write $L$ for their lowest-common-ancestor closure, including the members of $Z$. The following elementary localization is used in both applications \cite[\S4]{BHMR}.
+
+If the target center's address is in $L$, its singleton node is recoverable from two sample addresses whose lowest common ancestor it is; the two markers may coincide. Otherwise take the component of $T-L$ containing the center's home. It avoids all sample homes and has at most two boundary edges. One sees the bound by taking two incomparable lower boundary nodes: their lowest common ancestor would lie in $L$ on the path between them. Thus the region is a rooted subtree possibly with one descendant subtree removed, including the cases where only the upper or lower boundary is present.
+
+For clarity, the markers can specify the two-boundary case as follows. Write $A$ for the last node of $L$ on the root-to-center path and $q$ for the child of $A$ toward the center. Within the subtree at $q$, let $B$ be the lowest common ancestor of the marked nodes there. Choose $u,v\in Z$ there with $B=\operatorname{lca}(u,v)$, reusing a point if necessary. There is a marked $w$ with $\operatorname{lca}(u,w)=A$: if $A$ is marked, use $A$; otherwise marks lie in both child subtrees of $A$. The region is the subtree at $q$ with the subtree at $B$ removed. The ordered slots $(u,v,w)$ and the child direction at $A$ specify it. If the subtree at $q$ contains no mark, use the two markers defining $A$ and the same direction. If no marked lowest common ancestor lies on the center path, the region above the lowest common ancestor of all marks suffices. Empty marks select the whole tree. Null-slot patterns distinguish these modes. Markers lift to actual sample vertices via their public home map.
+
+\subsection*{Treewidth}
+Take a tree decomposition of width at most $t$, with bags $W_y$. Root it and make it binary by replacing a node's list of children with a binary spine of copies of its bag. This preserves the width, vertex and edge coverage, and connectivity of the bags containing each vertex. Choose for each vertex one home node whose bag contains it.
+
+For a singleton-node localization at $y$, use $A=W_y$ and $D=V$. For a component region use the union $A$ of its bags and the union $D$ of bags outside it. In this case $S=A\cap D$ is the union of the adhesions on the boundary edges, by connectedness of each vertex's bags. In either case the target center is in $A$, the sample is in $D$, $|S|\le 2(t+1)$, and every path from $z\in A$ to $x\in D$ meets $S$. In particular,
+\[
+ \dist_G(z,x)=\min_{s\in S}\big(\dist_G(z,s)+\dist_G(s,x)\big).
+\]
+An empty minimum is $\infty$. For each $s$, the fixed row $f_s(x)=\dist_G(s,x)$ has inclusive cutoff $r-\dist_G(z,s)$ in the ball of center $z$ and radius $r$. Disable the row if its offset is infinite or its cutoff is negative. Every candidate ball trace is now a union of $|S|$ prefixes. To use finite ranks, cap radii at $|V|$ and replace infinite row ranks by $|V|+1$. Lemma~\ref{prefix} and the locator budget with $m\le2(t+1)$ give the treewidth line of Theorem~\ref{main}.
+
+\newpage
+\section{Twin cuts in a clique-width expression}
+Fix a clique-width expression with at most $t$ labels. Use its binary NLC expression with the same label budget as in \cite[\S\S2,6]{BHMR}. An NLC product joins two labeled graphs and adds prescribed pairs of edges according to the labels on its two sides. On each expression-subtree cut, vertices of a given label inside the subtree have the same neighbors outside it. Vertex homes are the distinct leaf occurrences.
+
+If the locator gives a singleton center leaf, that center is public and its balls are prefixes of the single row $x\mapsto\dist_G(c,x)$ on $V$. Otherwise the region contains the center leaf and avoids the sample leaves. Its two possible boundary cuts give $(C_1,D_1),(C_2,D_2)$, with $c\in C_1\cap C_2$ and all samples in $D=D_1\cup D_2$. Here $D_1$ is the descendant subtree removed from the region, and $C_2$ is the subtree rooted at the region's upper endpoint. A missing cut contributes no sample domain on its far side. The vertices of $D_1$ fall into at most $t$ classes $U_i$ of twins across the first cut. Likewise $C_2$ has at most $t$ classes $V_j$ of twins across the second cut.
+
+For all $z\in C_1\cap C_2$, use the following public row ranks and offsets. A distance to a set is the minimum over its vertices.
+\begin{center}\begin{tabular}{lll}
+\toprule
+Domain & Rank at $x$ & Offset at $z$\\
+\midrule
+$D_1$ & $\dist_G(U_i,x)$ & $\dist_{G[C_1\cup U_i]}(z,U_i)$\\
+$D_2$ & $\dist_{G[D_2\cup V_j]}(V_j,x)$ & $\dist_G(z,V_j)$\\
+\bottomrule
+\end{tabular}\end{center}
+On each domain the minimum of rank plus offset is precisely $\dist_G(z,x)$. On $D_1$, split a shortest path at its first entry into $D_1$. Conversely, any shortest approach to $U_i$ inside $C_1\cup U_i$ may have its final vertex replaced by any member of $U_i$: its predecessor is in $C_1$ and sees the whole class. Concatenate with a shortest path from $U_i$ to $x$. The same argument with endpoints reversed gives the identity on $D_2$; unreachable pairs have infinite distance. Extend each row by infinity outside its domain. As in the treewidth case, every eligible ball trace on $D$ is a union of at most $2t$ prefixes. Lemma~\ref{prefix} and the bit count on page~2 give the asserted bounds. This proves Theorem~\ref{main}.
+
+\subsection*{Verification and research credit}
+The accompanying Lean~4.19 artifact checks \texttt{treewidth\_ball\_scheme} for finite rooted tree decompositions and \texttt{cliquewidth\_ball\_scheme} for labeled graph expressions up to vertex renaming. The decoder uses classical choice and may be noncomputable. The theorem concerns description size; it imposes no running-time guarantee. Reproducible sources and finite checks are available at \art. Ziren TANG set the research direction. OpenAI Codex developed the proof, formalization and checks. This preprint has not undergone external peer review.
+
+\begin{thebibliography}{9}\small
+\bibitem{BHMR} R. Bourneuf, J. Hodor, P. Micek and C. Rambaud. Sample compression schemes for balls in structurally sparse graphs. 2026. \href{https://arxiv.org/abs/2604.02949}{arXiv:2604.02949v1}.
+\bibitem{CCIRV} J. Chalopin, V. Chepoi, F. Mc Inerney, S. Ratel and Y. Vaxès. Sample compression schemes for balls in graphs. \emph{MFCS 2022}, LIPIcs 241, 31:1--31:14. \href{https://doi.org/10.4230/LIPIcs.MFCS.2022.31}{doi:10.4230/LIPIcs.MFCS.2022.31}.
+\end{thebibliography}
+\end{document}

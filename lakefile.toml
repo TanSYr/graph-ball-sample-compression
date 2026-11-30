@@ -1,0 +1,7 @@
+name = "graph-ball-compression"
+version = "0.2.0"
+defaultTargets = ["GraphBallProofs"]
+
+[[lean_lib]]
+name = "GraphBallProofs"
+roots = ["CliqueCharts", "CliqueScheme", "CliqueWidth", "Compression", "Localized", "Locator", "LowerBound", "NLC", "Packet", "Separator", "TreeBinarize", "TreeCharts", "TwinCut"]

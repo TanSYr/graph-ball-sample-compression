@@ -1,56 +1,61 @@
-# Optimal-order proper sample compression for balls in graphs of bounded treewidth or cliquewidth
+# Optimal-order proper sample compression for graph balls
 
-**Research note · 30 November 2026**  
-Ziren TANG (The Hong Kong University of Science and Technology (Guangzhou)) and OpenAI Codex. Ziren TANG set the research direction. Codex derived the argument, wrote the formalization and ran the checks. This is a working attribution. External mathematical review and priority confirmation are pending.
+**Ziren TANG** (The Hong Kong University of Science and Technology (Guangzhou)) and **OpenAI Codex** · Research preprint · 30 November 2026
 
-**Claim.** For each finite graph of treewidth at most $t$, its family of distance balls has a proper labeled sample compression scheme of size $O(t+1)$. The same holds for each finite graph of cliquewidth at most $t$. Given the fixed graph, the decoder returns a single ball whose membership agrees with **every labeled vertex of the original sample**. Size counts retained labeled vertices plus auxiliary bits. Both orders match the worst-case lower bounds.
+On a fixed graph, some vertices are labeled inside an unknown distance ball, others outside. Which labeled vertices must we retain so that a decoder can return a single graph ball agreeing with **all** the original labels? Bourneuf, Hodor, Micek and Rambaud (BHMR) gave ordinary proper compression schemes of size $O(t\log t)$ and explicitly asked whether $O(t)$ suffices for both treewidth and cliquewidth. We give an affirmative answer for both parameters. [Research paper (PDF)](paper.pdf) · [LaTeX source](paper.tex) · [Original question, §9](https://arxiv.org/html/2604.02949v1#S9)
 
-Bourneuf, Hodor, Micek and Rambaud proved $O(t\log t)$ in this model. Their linear-size encodings are arrays. Recording the ordering in an ordinary compression scheme introduces a logarithmic factor. Their Section 9 asks for linear ordinary compression in both cases. We reuse their structural decomposition and give an unordered witness construction. [Primary source, §§1–6 and 9](https://arxiv.org/html/2604.02949v1)
+| Fixed finite nonempty graph | Retained labeled vertices | Extra bits | Lean upper-bound theorem |
+| --- | ---: | ---: | --- |
+| Treewidth at most $t$ | $4(t+1)+3$ | $18(t+1)+13$ | [treewidth_ball_scheme](TreeBinarize.lean) |
+| Cliquewidth at most $t$ | $4t+3$ | $18t+13$ | [cliquewidth_ball_scheme](CliqueScheme.lean) |
 
-## 1. Proper compression for any subclass of unions of fixed prefixes
+The decoder is fixed before the sample. It outputs an actual center and radius, with a separate value for the empty ball. On a nonempty graph that value represents a ball of radius $-1$, as in the source. The retained vertices are all drawn from the sample and carry their original signs. Reordering or repeating transmitted labeled vertices does not alter the answer. In BHMR's model, size is the sum of the worst-case number of retained vertices and the worst-case number of auxiliary bits. Both bounds are independent of the number of vertices in the graph. The known lower bounds give $\Omega(t)$ in the worst case for each graph parameter. The constants above are upper bounds. [Model and lower bounds](https://arxiv.org/html/2604.02949v1#S1)
 
-Let $D$ be finite, and fix $m$ ranks $f_i:D\to\mathbb N$. Write $U(b)=\{x:\exists i,\ f_i(x)<b_i\}$. Cutoff zero disables a row. Let $\mathcal H$ be any nonempty subclass of sets of this form. A realizable sample consists of disjoint sets $P,N\subseteq D$, with $P\subseteq H$ and $H\cap N=\varnothing$ for some $H\in\mathcal H$.
+## Why the extra logarithm disappears
 
-**Lemma.** There is a proper compression scheme retaining at most $m$ positive examples, at most $m$ negative examples, and $m$ bits.
+After the structural reduction, each admissible ball restricted to the sample side is a union of prefixes of $m$ fixed rankings. BHMR encoded the correspondence between rankings and witnesses using the order of an array. Our decoder recovers what it needs from two **unordered** witness sets.
 
-**Encoding.** Choose $H=U(a)$ that realizes the sample. Among the integer vectors $0\le b_i\le a_i$ with $P\subseteq U(b)$, minimize $\sum_i b_i$. For any $i$ with $b_i>0$, lowering just $b_i$ by one loses some $p_i\in P$. Thus $f_i(p_i)=b_i-1$, and $p_i$ lies outside every other row at its chosen cutoff. Keep the unordered set $W^+=\{p_i:b_i>0\}$ and the $m$-bit activity mask. If $N\ne\varnothing$, retain the unordered set $W^-$ containing one minimizer of $f_i$ on $N$ for each row. Otherwise take $W^-=\varnothing$. Fix public tie orders to make all choices deterministic.
+Fix a realizing ball. Shrink its $m$ cutoffs coordinatewise until reducing any active cutoff loses a positive example. Each active ranking then has a positive boundary example covered only by that ranking. In the pool of these witnesses, its own example is strictly nearest for that ranking. Its cutoff can be recovered from the pool and an activity bit.
 
-**Decoding.** For every active row, recover $b_i=1+\min_{p\in W^+}f_i(p)$. Its own $p_i$ has rank $b_i-1$. Every other private witness has rank at least $b_i$. Inactive cutoffs are zero. Output the first member $H'\in\mathcal H$, in a fixed public order, that contains $U(b)$ and avoids $W^-$. The target passes this test because $U(b)\subseteq H$. Every accepted $H'$ contains $P$. If $H'=U(a')$ included some $n\in N$, one row $i$ would satisfy $f_i(n)<a'_i$. Its retained negative minimizer $z_i$ satisfies $f_i(z_i)\le f_i(n)$, so $z_i\in H'$, a contradiction. On invalid messages return any fixed class member. This proves the lemma, including empty samples and tied ranks. ∎
+For each ranking also keep a closest negative, if the sample has any negatives. Decode by selecting a member of the original family that contains the reconstructed positive region and avoids all retained negatives. The original ball qualifies. Any qualifying candidate that included a discarded negative would include the closest retained negative in some ranking as well. This proves properness even when the available family is an arbitrary subclass of unions of those prefixes. [Formal certificate](Compression.lean)
 
-## 2. Treewidth
+## What Lean checks
 
-Fix a width-$t$ tree decomposition, a public vertex order, and the auxiliary maps of Bourneuf et al. Their three-marker construction uses up to three sample vertices in ordered slots with an optional null symbol. The decoder reconstructs a separation $(A_1,A_2)$ with the target center $c\in A_1$, all sample vertices in $D=A_2$, and $S=A_1\cap A_2$ of size at most $2(t+1)$. [Three-marker construction in §§4–5](https://arxiv.org/html/2604.02949v1#S5)
+The graph theorems use the Lean 4 standard library. They start from a finite graph given by adjacency and the corresponding definition of bounded width. They prove existence using classical choice. They do not assert an efficient algorithm for finding a decomposition or a runtime bound on reconstruction.
 
-For every candidate center $z\in A_1$ and every $x\in D$, every path from $z$ to $x$ meets $S$. Therefore
+- **Ordinary messages.** A packet consists of a labeled subsample and one bit string. One bit gives the locator direction. For each retained vertex, four further bits record membership in the three locator slots and in the witness set; the vertex's label distinguishes positive from negative witnesses. The remaining bits are the activity mask. For at most $m$ rows this costs at most $2m+3$ points and $9m+13$ bits. Roles may overlap and locator slots may repeat. [Packet encoding and decoding](Packet.lean) · [Fixed decoder and bounds](Localized.lean)
+- **Three sample markers.** A binary-tree node is its left/right address. The longest common prefix of two marked addresses gives their lowest common ancestor. Three sample addresses and one direction bit suffice to recover either a singleton bag or a rooted subtree with at most one nested subtree removed. In the latter case the region contains the center and avoids all sample addresses. The proof shows that at most two tree edges leave the region. [Locator and its proof](Locator.lean)
+- **Treewidth.** The input is a finite rooted tree decomposition of arbitrary branching. Children are numbered, so nodes are addressed by finite sequences of natural numbers. Binarization preserves width and the connectedness of the bags containing each vertex. At a separator, splitting actual walks gives a public distance ranking for each separator vertex, including disconnected graphs. [Binarization and final theorem](TreeBinarize.lean) · [Binary decomposition decoder](TreeCharts.lean) · [Walk and separator proofs](Separator.lean)
+- **Cliquewidth.** A finite labeled expression builds the graph by disjoint unions, relabelings and edge insertions. Lean compiles it to an NLC expression over the same colors, proves that same-colored leaves in a subtree have the same external neighbors and derives both distance identities from walks. The address locator selects the required subtrees. A final theorem transports the whole scheme to the original vertex names. [Expression compiler](CliqueWidth.lean) · [NLC semantics](NLC.lean) · [Twin-cut identities](TwinCut.lean) · [Locator-to-ball decoder](CliqueCharts.lean) · [Final theorem](CliqueScheme.lean)
 
-$$
- d_G(z,x)=\min_{s\in S}\big(d_G(z,s)+d_G(s,x)\big).
-$$
+## Reproduce
 
-The equality includes disconnected pairs with infinite distance. Every ball with admissible center, restricted to $D$, is a union of prefixes of the same $m=|S|$ ranks $f_s(x)=d_G(s,x)$. The inclusive cutoff for a ball of radius $r$ is $r-d_G(z,s)$, with the row disabled for a negative cutoff or an infinite offset. Add one to a nonnegative inclusive cutoff to get the strict cutoff of §1. In an $n$-vertex graph one can cap radii at $n$ and assign infinite rank the integer $n+1$.
+With Lean 4.19.0 available through `elan`, run from the repository root:
 
-Apply §1 to the subclass of traces on $D$ of balls centered in $A_1$. Choose the first eligible graph ball in a fixed public order. Its trace realizes the sample, and hence so does the ball on the original graph.
+```sh
+lake build
+```
 
-## 3. Cliquewidth
+The build prints the axiom dependencies of the main theorems. The two upper-bound theorems depend only on `propext`, `Classical.choice` and `Quot.sound`.
 
-Use the source's rooted NLC decomposition of width at most $t$. Fix a realizing ball $B(c,r)$. With no positive examples, output the empty ball (the source permits radius $-1$). If $c$ belongs to a sample containing a positive point, then $c$ is positive. Store $c$ and a farthest positive $p$ from $c$, flag their roles, and return $B(c,d(c,p))$. This smaller ball retains all positives and excludes all negatives. The case $c=p$ is permitted.
+The following independent checks use Python 3 and its standard library:
 
-For the remaining nonempty samples $c$ lies outside the sample. The source's three-marker encoding recovers two ordered cuts $(C_1,D_1),(C_2,D_2)$ with $c\in C_1\cap C_2$ and the sample contained in $D=D_1\cup D_2$. A missing cut has $D_j=\varnothing$. There are at most $t$ twin classes $U_i$ on the $D_1$ side of the first cut and at most $t$ twin classes $V_j$ on the $C_2$ side of the second. Both sides know these classes from the markers and the fixed decomposition. [Two distance identities and the marker construction, §6](https://arxiv.org/html/2604.02949v1#S6)
+```sh
+python3 check_end_to_end.py
+python3 check_locator.py
+python3 check_separator.py
+python3 check_clique_cuts.py
+```
 
-Use the following public rows and center-dependent offsets for candidate centers $z\in C_1\cap C_2$.
+| Check | Coverage |
+| --- | --- |
+| [End-to-end graph examples](check_end_to_end.py) | 28,288 cases across a path, a branching width-2 example and a disconnected graph. The decoder receives only the public model and the wire. It returns a different but equally consistent ball in 6,991 cases. |
+| [Ordered locator](check_locator.py) | 2,055 rooted ordered binary trees with 1–8 nodes, 431,058 sample subsets and 2,761,704 required subtrees. |
+| [Separator geometry](check_separator.py) | 329,230 center, radius and sample instances on all 1–4 vertex labeled simple graphs, with a separation supplied. |
+| [Clique cut identities](check_clique_cuts.py) | 334,016 distance identities on all 3–5 vertex labeled simple graphs. |
 
-| Domain | Public rank at $x$ | Offset at $z$ |
-| --- | --- | --- |
-| $D_1$ | $d_G(U_i,x)$ | $d_{G[C_1\cup U_i]}(z,U_i)$ |
-| $D_2$ | $d_{G[D_2\cup V_j]}(V_j,x)$ | $d_G(z,V_j)$ |
+The first two Python checks use an ordered three-marker variant of BHMR's locator. The Lean locator has its own address-based proof and slot layout. The Python scripts are independent stress tests.
 
-On each side the corresponding minimum of offset plus rank equals $d_G(z,x)$. Extend each rank by infinity outside its own side. Thus every admissible ball trace on $D$ is a union of at most $2t$ fixed row prefixes, including on any intersection of the two sides. Empty classes may be omitted. Apply §1 to this class of traces and output a realizing graph ball.
+## Attribution and status
 
-**Encoding cost for both applications.** The message contains one unordered labeled subsample of at most $2m+3$ distinct vertices. Use an activity mask of length $m$, a witness-membership bit for each retained point (its label supplies the sign), and three ordered indices into the publicly sorted retained set, with zero for a null marker. Repeated markers and overlap with witnesses are allowed. Each index costs at most $\lceil\log_2(2M+4)\rceil$ bits, using the public bound $M=2(t+1)$ on $m$. The decoder reads the mode and the locator slots before the cut-dependent mask. Special modes use only a constant number of further bits. Total cost is $O(t+1)$. The source's incidence-graph family shatters $k$ vertices and has both widths $O(k)$, giving worst-case lower bounds $\Omega(t)$ for both parameters. [Model and lower bounds, §1](https://arxiv.org/html/2604.02949v1#S1)
-
-## Verification and scope
-
-- [Compression.lean](Compression.lean) checks the certificate theorems `GraphBallCompression.proper_certificate` and `GraphBallCompression.proper_bits` and their private-witness and reconstruction lemmas in standard Lean 4.19.0. The latter theorem produces an actual Boolean list of length exactly $m$ and bounds both witness lists by $m$. The reconstruction predicate uses only membership and the mask on those rows. Any accepted member of the original family is a valid answer, so a fixed tie order gives a decoder. From this directory run `lean Compression.lean`. The main theorem uses the standard axioms `propext`, `Classical.choice` and `Quot.sound`.
-- The two graph reductions, the three-marker construction, bit packing and the lower bounds are justified on paper above. The Lean file starts with a family of row-union traces. The full graph corollaries and serialized encoder have not been formalized in Lean.
-- [check_separator.py](check_separator.py) enumerates eligible separations in all simple labeled graphs on 1–4 vertices, then centers, radii and samples. It checks all candidate ball traces for consistency with the entire sample, with the separation supplied as input. [check_clique_cuts.py](check_clique_cuts.py) checks both cut distance identities on all 3–5 vertex simple labeled graphs. Each script runs with Python 3 and the standard library. The recorded totals are 329,230 separator instances and 334,016 distance checks, respectively.
-- Priority search covered primary graph papers, title and parameter searches, author publication lists and indexed citations. As of 30 November 2026 we found no earlier proof of the two linear proper graph-ball bounds. This does not establish priority or originality of the abstract prefix lemma in isolation. The general linear sample-compression conjecture for arbitrary binary VC classes remains open in the latest primary source examined. [Earlier graph-ball results](https://drops.dagstuhl.de/entities/document/10.4230/LIPIcs.MFCS.2022.31) · [General VC bound, November 2026](https://arxiv.org/abs/2611.25011)
+Ziren TANG set the research direction. OpenAI Codex developed the argument, formalized it and ran the checks. This is a public preprint awaiting independent review. Our search through 30 November 2026 found no earlier proof of these two linear proper graph-ball bounds. The priority of the abstract prefix lemma in isolation remains open. The graph results specialize to metric balls under the two stated width parameters; the general linear sample-compression conjecture for arbitrary binary VC classes remains open in the general-VC source below. [BHMR](https://arxiv.org/abs/2604.02949) · [Earlier graph-ball results](https://drops.dagstuhl.de/entities/document/10.4230/LIPIcs.MFCS.2022.31) · [General-VC results](https://arxiv.org/abs/2611.25011)
