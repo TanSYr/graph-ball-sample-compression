@@ -9,7 +9,9 @@ On a fixed graph, some vertices are labeled inside an unknown distance ball, oth
 | Treewidth at most $t$ | $4(t+1)+3$ | $18(t+1)+13$ | [treewidth_ball_scheme](TreeBinarize.lean) |
 | Cliquewidth at most $t$ | $4t+3$ | $18t+13$ | [cliquewidth_ball_scheme](CliqueScheme.lean) |
 
-The decoder is fixed before the sample. It outputs an actual center and radius, with a separate value for the empty ball. On a nonempty graph that value represents a ball of radius $-1$, as in the source. The retained vertices are all drawn from the sample and carry their original signs. Reordering or repeating transmitted labeled vertices does not alter the answer. In BHMR's model, size is the sum of the worst-case number of retained vertices and the worst-case number of auxiliary bits. Both bounds are independent of the number of vertices in the graph. The known lower bounds give $\Omega(t)$ in the worst case for each graph parameter. The constants above are upper bounds. [Model and lower bounds](https://arxiv.org/html/2604.02949v1#S1)
+Both the encoder and the decoder are fixed before the sample. The encoder receives only the two sets of signed examples. [Two-function scheme](Scheme.lean)
+
+The decoder outputs an actual center and radius, with a separate value for the empty ball. On a nonempty graph that value represents a ball of radius $-1$, as in the source. The retained vertices are all drawn from the sample and carry their original signs. Reordering or repeating transmitted labeled vertices does not alter the answer. In BHMR's model, size is the sum of the worst-case number of retained vertices and the worst-case number of auxiliary bits. Both bounds are independent of the number of vertices in the graph. The known lower bounds give $\Omega(t)$ in the worst case for each graph parameter. The constants above are upper bounds. [Model and lower bounds](https://arxiv.org/html/2604.02949v1#S1)
 
 ## Why the extra logarithm disappears
 
@@ -28,6 +30,12 @@ The graph theorems use the Lean 4 standard library. They start from a finite gra
 - **Treewidth.** The input is a finite rooted tree decomposition of arbitrary branching. Children are numbered, so nodes are addressed by finite sequences of natural numbers. Binarization preserves width and the connectedness of the bags containing each vertex. At a separator, splitting actual walks gives a public distance ranking for each separator vertex, including disconnected graphs. [Binarization and final theorem](TreeBinarize.lean) · [Binary decomposition decoder](TreeCharts.lean) · [Walk and separator proofs](Separator.lean)
 - **Cliquewidth.** A finite labeled expression builds the graph by disjoint unions, relabelings and edge insertions. Lean compiles it to an NLC expression over the same colors, proves that same-colored leaves in a subtree have the same external neighbors and derives both distance identities from walks. The address locator selects the required subtrees. A final theorem transports the whole scheme to the original vertex names. [Expression compiler](CliqueWidth.lean) · [NLC semantics](NLC.lean) · [Twin-cut identities](TwinCut.lean) · [Locator-to-ball decoder](CliqueCharts.lean) · [Final theorem](CliqueScheme.lean)
 
+## Worst-case optimality
+
+For every $t\ge 2$, our formal witness has both widths at most $t$. If a scheme for this graph retains at most $p$ labeled vertices and uses at most $b$ extra bits, then $t\le 6(p+b)+5$. Thus no uniformly sublinear budget is possible for either family. BHMR already gave the linear lower bound. The artifact supplies a self-contained counting argument and checks it in exactly the upper bound's message model. [Joint lower-bound theorem](Sharpness.lean)
+
+The witness is an incidence graph, with one vertex for each element and another for each subset. Each radius-one ball centered at a subset induces its characteristic labeling on the element vertices. For $2n$ such elements, group them into $n$ pairs. A transmitted pair has eight possible nonempty signed states, and at most $p$ pairs are occupied. There are at most $2^n8^p$ signed patterns and fewer than $2^{b+1}$ side strings. Recovering all $2^{2n}$ labelings requires $n\le 3p+b+1$. Lean proves that order-invariance allows an ordinary message to be represented in exactly this coordinate system. [Incidence graph](LowerBound.lean) · [Tree decomposition](IncidenceTree.lean) · [Clique-width expression](IncidenceClique.lean) · [Counting](Counting.lean) · [Connection to the ordinary decoder](IncidenceCounting.lean)
+
 ## Reproduce
 
 With Lean 4.19.0 available through `elan`, run from the repository root:
@@ -36,7 +44,7 @@ With Lean 4.19.0 available through `elan`, run from the repository root:
 lake build
 ```
 
-The build prints the axiom dependencies of the main theorems. The two upper-bound theorems depend only on `propext`, `Classical.choice` and `Quot.sound`.
+The build checks the axiom dependencies of the two upper bounds and the joint lower bound. It fails if any of them depend on an assumption outside `propext`, `Classical.choice` and `Quot.sound`. [Axiom check](Verify.lean) · [GitHub verification runs](https://github.com/TanSYr/graph-ball-sample-compression/actions/workflows/verify.yml)
 
 The following independent checks use Python 3 and its standard library:
 

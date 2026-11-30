@@ -53,7 +53,11 @@ $\cw(G)\le t$ & $4t+3$ & $18t+13$\\
 \end{tabular}\end{center}
 \end{theorem}
 
-Bourneuf et al.\ \cite[\S\S1,5,6,9]{BHMR} obtained $O(t\log t)$ in this model. Their linear-size ordered arrays require additional bits to encode the assignment of examples to array positions. Their lower-bound graph has one vertex for every element of $[s]$ and one for every subset, with incidence as adjacency. The radius-one ball centered at a subset induces precisely that subset on $[s]$, so these $s$ vertices are shattered. Both widths are $O(s)$ and the resulting sample-compression lower bound is $\Omega(s)$ \cite[\S1]{BHMR}. Theorem~\ref{main} thus has optimal worst-case order for each parameter. Earlier proper schemes for specific graph families appear in \cite{CCIRV}.
+Bourneuf et al.\ \cite[\S\S1,5,6,9]{BHMR} proved an $O(t\log t)$ upper bound by encoding ordered arrays and a worst-case $\Omega(t)$ lower bound. Earlier proper schemes for specific graph families appear in \cite{CCIRV}.
+
+\paragraph{Matching order.} Here is a direct count for their incidence graph on $2n$ elements and all subsets of those elements. The radius-one ball centered at a subset realizes its labeling on the elements. A star of bags, with all elements at the root and one extra subset vertex per leaf, gives $\tw(G)\le 2n$. Assign each element its own label, insert each subset vertex with a temporary label, join it to its elements, and relabel it with a common finished label. Thus $\cw(G)\le 2n+2$.
+
+Use all $2n$ elements as the query sample and divide them into $n$ fixed pairs. A labeled subsample meets at most $k$ pairs; its occupied pairs have at most $2^n$ possible supports. Each occupied pair has $3^2-1=8$ possible states (omitted, positive or negative per element). Hence there are at most $2^n8^k$ labeled subsamples and fewer than $2^{b+1}$ bit strings. The decoder must distinguish all $2^{2n}$ labelings, so $n\le 3k+b+1$. In particular $k+b=\Omega(n)$.
 
 \newpage
 \section{Unordered witnesses for fixed threshold rows}

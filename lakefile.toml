@@ -4,4 +4,4 @@ defaultTargets = ["GraphBallProofs"]
 
 [[lean_lib]]
 name = "GraphBallProofs"
-roots = ["CliqueCharts", "CliqueScheme", "CliqueWidth", "Compression", "Localized", "Locator", "LowerBound", "NLC", "Packet", "Separator", "TreeBinarize", "TreeCharts", "TwinCut"]
+roots = ["CliqueCharts", "CliqueScheme", "CliqueWidth", "Compression", "Counting", "IncidenceClique", "IncidenceCounting", "IncidenceTree", "Localized", "Locator", "LowerBound", "NLC", "Packet", "Scheme", "Separator", "Sharpness", "TreeBinarize", "TreeCharts", "TwinCut", "Verify"]
